@@ -1,0 +1,8 @@
+torch>=2.0
+numpy
+dill
+scikit-learn
+pandas
+rdkit
+matplotlib
+pyyaml

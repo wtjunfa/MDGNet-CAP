@@ -1,19 +1,25 @@
-# MDGNet
+# MDGNet-CAP
 
-Molecular-Aware Safe Medication Recommendation with Dynamic DDI Constraints.
+Medication-Copy Gating and Regularized Ensembling for Molecular-Aware Safe Medication Recommendation.
 
-MDGNet 是一个面向电子健康记录（EHR）的用药推荐模型。它用分子图神经网络（MPNN）编码药物分子的结构信息，用循环编码器（GRU）建模患者的诊断、手术与药物历史，并通过约束组合生成机制与动态 DDI 损失在训练和推理过程中约束药物组合，兼顾推荐准确性与用药安全。
+MDGNet-CAP 是一个面向电子健康记录（EHR）的安全用药推荐模型。它在 MDGNet 主干（MPNN 编码药物分子结构、三路 GRU 编码诊断/手术/用药史、注意力读出与 DDI 感知组合生成、动态 DDI 损失）之上，引入残差门控就诊注意力池化、用药复制门控、训练期编码丢弃与权重 EMA，以及推理期的 SWA 权重平均、多种子 logit 集成与校准 DDI 解码。
 
 ## 目录结构
 
 ```
 .
 ├── src/           # 主模型代码
-│   ├── MDGNet.py          # 主训练入口
-│   ├── models.py          # 模型定义
+│   ├── MDGNet.py          # MDGNet 主干训练入口
+│   ├── models.py          # MDGNet 主干模型定义
+│   ├── models_p4.py       # MDGNet-CAP 模型定义（注意力池化、复制门控）
+│   ├── train_mdgnet_p4.py # MDGNet-CAP 训练入口
+│   ├── eval_mdgnet_p4_cal.py / eval_mdgnet_cal.py  # SWA + 校准 DDI 解码评估
+│   ├── clean_protocol.py / eval_clean_protocol.py # 去重协议与统一测试评估
+│   ├── eval_cv.py         # 5 折交叉验证
+│   ├── eval_mimic3_*.py   # MIMIC-III 外部验证
 │   ├── layers.py          # GAT / GCN 层
 │   ├── util.py / utils.py # 数据处理与评估工具
-│   ├── exp_*.py           # 消融 / 维度 / γ 敏感性 / 就诊次数实验
+│   ├── exp_*.py           # 消融 / 维度 / γ 敏感性 / 校准与集成实验
 │   └── eval_*.py          # 评估脚本
 ├── baselines/     # 9 个基线模型（LR/ECC/DNMDR/GAMENet/COGNet/MICRON/SafeDrug/RETAIN/AKA-SafeMed 等）
 ├── data/
@@ -40,17 +46,19 @@ pip install -r requirements.txt
 
 训练时会在 `data/mimic4_stats/` 下自动生成诊断/药物等条件概率统计文件，无需手动准备。
 
-## 训练与评估
+## 训练与评估（MDGNet 主干）
 
 ```bash
 cd src
-python MDGNet.py                # 训练主模型
+python MDGNet.py                # 训练 MDGNet 主干
 python eval_sg_test.py          # 在测试集上评估
 python eval_sg_all_test.py      # 消融 6 变体在测试集上的评估
 python exp_emb_dim.py           # 维度实验
 python exp_ddi_sensitivity.py   # γ（DDI 阈值）敏感性实验
 python exp_num_visits.py        # 就诊次数实验
 ```
+
+MDGNet-CAP（论文最终模型）的训练与评估命令见下方“MDGNet-CAP（论文最终模型）”一节。
 
 基线模型在 `baselines/` 目录下，各自有独立的训练入口（如 `python baselines/SafeDrug.py`）。
 

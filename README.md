@@ -99,8 +99,8 @@ MDGNet-CAP（论文最终模型）的训练与评估命令见下方“MDGNet-CAP
 cd src
 python train_mdgnet_p4.py --variant attn --dim 256 --epochs 8 --clean_val \
     --use_prev_copy --copy_mode scalar --code_drop 0.15 --ema_decay 0.999 --seed 727
-python eval_mdgnet_p4_cal.py --dir ../saved/improve/de_s727
-python eval_cv.py
+python eval_mdgnet_p4_cal.py --variant attn --seed 727 --base_dir ../saved/MDGNet_P4
+python eval_cv.py --run_dir ../saved/cv/fold0
 ```
 
 > 注意：MIMIC-III 映射数据（`data/mimic-iii-mapped/`）与模型权重（`saved/`）受数据使用协议与体积限制，不随仓库分发；请按 MIMIC-IV/MIMIC-III 官方流程申请数据后本地生成。

@@ -29,6 +29,7 @@ parser.add_argument('--noddi', action='store_true', default=False, help="noddi")
 parser.add_argument('--model_name', type=str, default=model_name, help="model name")
 parser.add_argument('--resume_path', type=str, default=resume_path, help='resume path')
 parser.add_argument('--seed', type=int, default=1029, help='random seed')
+parser.add_argument('--clean_val', action='store_true', default=False, help='use clean deduplicated validation subset')
 parser.add_argument('--lr', type=float, default=5e-4, help='learning rate')
 parser.add_argument('--target_ddi', type=float, default=0.06, help='target ddi')
 parser.add_argument('--kp', type=float, default=0.05, help='coefficient of P signal')
@@ -167,6 +168,9 @@ def main():
     eval_len = int(len(data[split_point:]) / 2)
     data_test = data[split_point:split_point + eval_len]
     data_eval = data[split_point+eval_len:]
+    if getattr(args, 'clean_val', False):
+        from clean_val_helper import clean_val_patients
+        data_eval = clean_val_patients(data)
 
     MPNNSet, N_fingerprint, average_projection = buildMPNN(molecule, med_voc.idx2word, 2, device)
     print(f"N_fingerprint: {N_fingerprint}")

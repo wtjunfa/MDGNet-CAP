@@ -48,6 +48,7 @@ parser.add_argument('--datadir', type=str, default='../data/', help='data direct
 parser.add_argument('--max_len', type=int, default=45, help='maximum prediction medication sequence')
 parser.add_argument('--beam_size', type=int, default=4, help='max num of sentences in beam searching')
 parser.add_argument('--seed', type=int, default=1203, help='random seed')
+parser.add_argument('--clean_val', action='store_true', default=False, help='use clean deduplicated validation subset')
 
 args = parser.parse_args()
 torch.manual_seed(args.seed)
@@ -93,6 +94,9 @@ def main(args):
     eval_len = int(len(data[split_point:]) / 2)
     data_test = data[split_point:split_point + eval_len]
     data_eval = data[split_point+eval_len:]
+    if getattr(args, 'clean_val', False):
+        from clean_val_helper import clean_val_patients
+        data_eval = clean_val_patients(data)
 
     train_dataset = mimic_data(data_train)
     eval_dataset = mimic_data(data_eval)

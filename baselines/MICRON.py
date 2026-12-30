@@ -34,6 +34,7 @@ parser.add_argument('--weight_decay', type=float, default=1e-5, help='learning r
 parser.add_argument('--dim', type=int, default=64, help='dimension')
 parser.add_argument('--datadir', type=str, default='../data/', help='data directory')
 parser.add_argument('--seed', type=int, default=1203, help='random seed')
+parser.add_argument('--clean_val', action='store_true', default=False, help='use clean deduplicated validation subset')
 
 args = parser.parse_args()
 torch.manual_seed(args.seed)
@@ -210,6 +211,9 @@ def main():
     eval_len = int(len(data[split_point:]) / 2)
     data_test = data[split_point:split_point + eval_len]
     data_eval = data[split_point+eval_len:]
+    if getattr(args, 'clean_val', False):
+        from clean_val_helper import clean_val_patients
+        data_eval = clean_val_patients(data)
 
     voc_size = (len(diag_voc.idx2word), len(pro_voc.idx2word), len(med_voc.idx2word))
 

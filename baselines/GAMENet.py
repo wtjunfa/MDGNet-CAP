@@ -36,6 +36,7 @@ parser.add_argument('--target_ddi', type=float, default=0.06, help="target ddi")
 parser.add_argument('--T', type=float, default=2.0, help='T')
 parser.add_argument('--decay_weight', type=float, default=0.85, help="decay weight")
 parser.add_argument('--seed', type=int, default=1029, help='random seed')
+parser.add_argument('--clean_val', action='store_true', default=False, help='use clean deduplicated validation subset')
 parser.add_argument('--dim', type=int, default=64, help='dimension')
 parser.add_argument('--datadir', type=str, default="../data_ordered/", help='dimension')
 parser.add_argument('--cuda', type=int, default=-1, help='use cuda')
@@ -124,6 +125,9 @@ def main():
     eval_len = int(len(data[split_point:]) / 2)
     data_test = data[split_point:split_point + eval_len]
     data_eval = data[split_point+eval_len:]
+    if getattr(args, 'clean_val', False):
+        from clean_val_helper import clean_val_patients
+        data_eval = clean_val_patients(data)
 
     voc_size = (len(diag_voc.idx2word), len(pro_voc.idx2word), len(med_voc.idx2word))
     model = GAMENet(voc_size, ehr_adj, ddi_adj, emb_dim=args.dim, device=device, ddi_in_memory=args.ddi)

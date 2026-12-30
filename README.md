@@ -57,3 +57,42 @@ python exp_num_visits.py        # 就诊次数实验
 ## 引用
 
 如果使用了本代码，请引用对应的论文。
+
+---
+
+## MDGNet-CAP（论文最终模型）
+
+在 MDGNet 主干之上，MDGNet-CAP 增加了以下组件（对应论文 4.3–4.5 节与 5 节实验）：
+
+- **残差门控就诊注意力池化**（`src/models_p4.py`）：对前缀就诊的拼接隐状态做加性注意力聚合，并以零初始化标量门控 α 残差叠加到当前隐状态；
+- **用药复制门控**：将上一次就诊处方以零初始化系数 κ 作为残差加入药物 logit；
+- **训练正则化**：嵌入维度 d=256、诊断/手术编码丢弃 0.15、权重 EMA（0.999）；
+- **推理期增强**：按验证集 Jaccard 选取每个种子 top-3 checkpoint 做 SWA 权重平均；阈值化前施加校准 DDI 解码 `s' = s − λ A_DDI σ(s)`；可选 6 种子 logit 集成。
+
+### 主要脚本
+
+| 脚本 | 作用 |
+| --- | --- |
+| `src/models_p4.py` | MDGNet-CAP 模型定义（注意力池化、复制门控） |
+| `src/train_mdgnet_p4.py` | 训练入口（`--variant attn --dim 256 --epochs 8 --clean_val --use_prev_copy --copy_mode scalar --code_drop 0.15 --ema_decay 0.999`） |
+| `src/eval_mdgnet_p4_cal.py` | SWA + 校准 DDI 解码评估 |
+| `src/clean_protocol.py` / `src/eval_clean_protocol.py` | 去重数据协议与统一测试评估 |
+| `src/eval_baseline_test.py` / `src/eval_improve.py` | 基线统一评估与主结果汇总 |
+| `src/exp_decode_ddi.py` / `src/exp_ensemble_decode.py` / `src/exp_inference_boost.py` | 校准 λ 扫描、集成与推理期增强实验 |
+| `src/extract_logits.py` / `src/extract_logits_ckpt.py` | 导出各模型 logit 供集成/统计分析 |
+| `src/eval_cv.py` | 5 折交叉验证 |
+| `src/build_mimic3_mapped.py` / `src/eval_mimic3_zeroshot.py` / `src/eval_mimic3_ft.py` | MIMIC-III 词表映射、零样本与微调评估 |
+| `src/stage0_improve.py` / `src/stage0_utils.py` | 消融与改进实验工具 |
+| `baselines/dnmdr/`、`baselines/unified_eval.py`、`baselines/run_unified_baselines.py` | DNMDR 及统一口径基线评估 |
+
+### 运行示例
+
+```bash
+cd src
+python train_mdgnet_p4.py --variant attn --dim 256 --epochs 8 --clean_val \
+    --use_prev_copy --copy_mode scalar --code_drop 0.15 --ema_decay 0.999 --seed 727
+python eval_mdgnet_p4_cal.py --dir ../saved/improve/de_s727
+python eval_cv.py
+```
+
+> 注意：MIMIC-III 映射数据（`data/mimic-iii-mapped/`）与模型权重（`saved/`）受数据使用协议与体积限制，不随仓库分发；请按 MIMIC-IV/MIMIC-III 官方流程申请数据后本地生成。

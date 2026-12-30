@@ -208,7 +208,7 @@ def add_sparse_prior_guide_dp(seqex_list, stats_path, key_set=None):
 # ============================================================
 
 def load_data():
-    data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "mimic-iv")
+    data_dir = os.environ.get("MDGNET_DATA_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "mimic-iv")
     data_path = os.path.join(data_dir, "records_final.pkl")
     voc_path = os.path.join(data_dir, "voc_final.pkl")
     ehr_adj_path = os.path.join(data_dir, "ehr_adj_final.pkl")
@@ -233,6 +233,13 @@ def load_data():
     eval_len = int(len(data[split_point:]) / 2)
     data_test = data[split_point: split_point + eval_len]
     data_eval = data[split_point + eval_len:]
+    _split_json = os.environ.get("MDGNET_SPLIT_JSON")
+    if _split_json and os.path.exists(_split_json):
+        _sp = json.load(open(_split_json))
+        data_train = [data[i] for i in _sp["train"]]
+        data_eval = [data[i] for i in _sp["val"]]    # validation set (eval_model in training script)
+        data_test = [data[i] for i in _sp["test"]]   # held-out test set (final test in training script)
+        print(f"Custom split from {_split_json}: train={len(data_train)}, val={len(data_eval)}, test={len(data_test)}")
 
     # 修复：med_map 的 key 必须是 vocab 的药物 ID（而非 molecule 的遍历顺序），
     # 否则 MPNN 结构嵌入会与药物 ID 错位，导致含 MPNN 的模型性能异常偏低。

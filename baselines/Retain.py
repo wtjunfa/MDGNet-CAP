@@ -39,6 +39,7 @@ parser.add_argument('--target_ddi', type=float, default=0.06, help='target ddi')
 parser.add_argument('--kp', type=float, default=0.05, help='coefficient of P signal')
 parser.add_argument('--dim', type=int, default=64, help='dimension')
 parser.add_argument('--seed', type=int, default=1029, help='use cuda')
+parser.add_argument('--clean_val', action='store_true', default=False, help='use clean deduplicated validation subset')
 
 args = parser.parse_args()
 
@@ -117,7 +118,6 @@ def main():
     device = torch.device('cuda:'+str(args.cuda) if args.cuda > -1 else 'cpu')
 
     data = dill.load(open(data_path, 'rb'))
-    data=data[:1000]
     voc = dill.load(open(voc_path, 'rb'))
     diag_voc, pro_voc, med_voc = voc['diag_voc'], voc['pro_voc'], voc['med_voc']
     metric_obj = Metrics(data, med_voc, args)
@@ -127,6 +127,9 @@ def main():
     eval_len = int(len(data[split_point:]) / 2)
     data_test = data[split_point:split_point + eval_len]
     data_eval = data[split_point+eval_len:]
+    if getattr(args, 'clean_val', False):
+        from clean_val_helper import clean_val_patients
+        data_eval = clean_val_patients(data)
     voc_size = (len(diag_voc.idx2word), len(pro_voc.idx2word), len(med_voc.idx2word))
 
     model = Retain(voc_size, device=device)
